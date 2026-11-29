@@ -16,6 +16,7 @@ import requisitionRoutes from './requisitionRoutes';
 import gatePassRoutes from './gatePassRoutes';
 import licenseRoutes from './licenseRoutes';
 import templateRoutes from './templateRoutes';
+import serviceCatalogRoutes from './serviceCatalogRoutes';
 
 const router = Router();
 
@@ -44,8 +45,10 @@ router.use('/management/salary', salaryRoutes);
 router.use('/management/ta-da', taDaRoutes);
 router.use('/management/office-rent', officeRentRoutes);
 
-// Service: Lab In & Lab Out Inventory endpoints
+// Service: Lab In, Lab Out & Service List Catalog endpoints
 router.use('/service/lab', labInventoryRoutes);
+router.use('/services', serviceCatalogRoutes);
+router.use('/service/services', serviceCatalogRoutes);
 
 // Employee Management endpoints
 router.use('/employees', employeeRoutes);

@@ -327,6 +327,7 @@ export const seedDatabase = async (): Promise<void> => {
   const serviceChildren = [
     { key: 'service-lab-in', title: 'Lab In', path: '/service/lab-in', icon: 'ArrowDownLeft', sortOrder: 1, requiredPermission: 'service.lab-in.view' },
     { key: 'service-lab-out', title: 'Lab Out', path: '/service/lab-out', icon: 'ArrowUpRight', sortOrder: 2, requiredPermission: 'service.lab-out.view' },
+    { key: 'service-list', title: 'Service List', path: '/service/services', icon: 'ClipboardList', sortOrder: 3, requiredPermission: 'service.view' },
   ];
   for (const m of serviceChildren) {
     const item = await prisma.navigationMenu.upsert({

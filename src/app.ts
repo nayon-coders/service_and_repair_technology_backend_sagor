@@ -18,12 +18,12 @@ let isDbInitialized = false;
 app.use(async (_req, _res, next) => {
   if (!isDbInitialized) {
     try {
-      const problemTemplatesMenu = await prisma.navigationMenu.findUnique({
-        where: { key: 'settings-problem-templates' },
+      const serviceListMenu = await prisma.navigationMenu.findUnique({
+        where: { key: 'service-list' },
       });
       const userCount = await prisma.user.count();
 
-      if (userCount === 0 || !problemTemplatesMenu) {
+      if (userCount === 0 || !serviceListMenu) {
         console.log('🌱 Syncing navigation menus and database seeds...');
         const { seedDatabase } = await import('./scripts/seedDatabase');
         await seedDatabase();
