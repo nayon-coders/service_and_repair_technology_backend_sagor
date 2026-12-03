@@ -7,6 +7,8 @@ import {
   deleteTaDaBill, 
   bulkDeleteTaDaBills, 
   exportTaDaCsv,
+  exportSingleTaDaExcel,
+  exportAllTaDaExcel,
   generateNextTaDaBillNo
 } from '../services/taDaService';
 import { sendSuccess } from '../utils/response';
@@ -127,6 +129,7 @@ export const exportTaDaCsvHandler = async (
   try {
     const query: TaDaFilterQuery = {
       status: req.query.status as TaDaStatus,
+      search: req.query.search as string,
       startDate: req.query.startDate as string,
       endDate: req.query.endDate as string,
     };
@@ -137,6 +140,52 @@ export const exportTaDaCsvHandler = async (
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(csvData);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const exportTaDaExcelHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const query: TaDaFilterQuery = {
+      status: req.query.status as TaDaStatus,
+      search: req.query.search as string,
+      startDate: req.query.startDate as string,
+      endDate: req.query.endDate as string,
+    };
+
+    const { buffer, filename } = await exportAllTaDaExcel(query);
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const exportSingleTaDaExcelHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { buffer, filename } = await exportSingleTaDaExcel(id);
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
   } catch (error) {
     next(error);
   }
