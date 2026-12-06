@@ -8,7 +8,7 @@ import {
   bulkDeleteOfficeRentsHandler, 
   exportOfficeRentsCsvHandler 
 } from '../controllers/officeRentController';
-import { authenticate } from '../middleware/authMiddleware';
+import { authenticate, requirePermission } from '../middleware/authMiddleware';
 
 const router = Router();
 
@@ -16,17 +16,17 @@ const router = Router();
 router.use(authenticate);
 
 // CSV Export (Must be before /:id)
-router.get('/export/csv', exportOfficeRentsCsvHandler);
+router.get('/export/csv', requirePermission('management.office-rent.view'), exportOfficeRentsCsvHandler);
 
 // Bulk Delete
-router.post('/bulk-delete', bulkDeleteOfficeRentsHandler);
+router.post('/bulk-delete', requirePermission('management.office-rent.delete'), bulkDeleteOfficeRentsHandler);
 
 // Standard CRUD
-router.get('/', getOfficeRentsHandler);
-router.get('/:id', getOfficeRentByIdHandler);
-router.post('/', createOfficeRentHandler);
-router.put('/:id', updateOfficeRentHandler);
-router.delete('/:id', deleteOfficeRentHandler);
+router.get('/', requirePermission('management.office-rent.view'), getOfficeRentsHandler);
+router.get('/:id', requirePermission('management.office-rent.view'), getOfficeRentByIdHandler);
+router.post('/', requirePermission('management.office-rent.create'), createOfficeRentHandler);
+router.put('/:id', requirePermission('management.office-rent.edit'), updateOfficeRentHandler);
+router.delete('/:id', requirePermission('management.office-rent.delete'), deleteOfficeRentHandler);
 
 export default router;
 

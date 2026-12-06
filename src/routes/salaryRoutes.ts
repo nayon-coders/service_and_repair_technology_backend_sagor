@@ -8,24 +8,24 @@ import {
   bulkDeleteSalaryRecordsHandler, 
   exportSalaryCsvHandler 
 } from '../controllers/salaryController';
-import { authenticate } from '../middleware/authMiddleware';
+import { authenticate, requirePermission } from '../middleware/authMiddleware';
 
 const router = Router();
 
 router.use(authenticate);
 
 // Export CSV
-router.get('/export/csv', exportSalaryCsvHandler);
+router.get('/export/csv', requirePermission('management.salary.view'), exportSalaryCsvHandler);
 
 // Bulk Delete
-router.post('/bulk-delete', bulkDeleteSalaryRecordsHandler);
+router.post('/bulk-delete', requirePermission('management.salary.delete'), bulkDeleteSalaryRecordsHandler);
 
 // CRUD
-router.get('/', getSalaryRecordsHandler);
-router.get('/:id', getSalaryRecordByIdHandler);
-router.post('/', createSalaryRecordHandler);
-router.put('/:id', updateSalaryRecordHandler);
-router.delete('/:id', deleteSalaryRecordHandler);
+router.get('/', requirePermission('management.salary.view'), getSalaryRecordsHandler);
+router.get('/:id', requirePermission('management.salary.view'), getSalaryRecordByIdHandler);
+router.post('/', requirePermission('management.salary.create'), createSalaryRecordHandler);
+router.put('/:id', requirePermission('management.salary.edit'), updateSalaryRecordHandler);
+router.delete('/:id', requirePermission('management.salary.delete'), deleteSalaryRecordHandler);
 
 export default router;
 

@@ -9,21 +9,21 @@ import {
   bulkDeleteRequisitionsHandler,
   exportRequisitionsCsvHandler,
 } from '../controllers/requisitionController';
-import { authenticate } from '../middleware/authMiddleware';
+import { authenticate, requireCustomerTypePermission } from '../middleware/authMiddleware';
 
 const router = Router();
 
 router.use(authenticate);
 
-router.get('/next-number', getNextEstimateNoHandler);
-router.get('/export/csv', exportRequisitionsCsvHandler);
-router.post('/bulk-delete', bulkDeleteRequisitionsHandler);
+router.get('/next-number', requireCustomerTypePermission('requisition', 'view'), getNextEstimateNoHandler);
+router.get('/export/csv', requireCustomerTypePermission('requisition', 'view'), exportRequisitionsCsvHandler);
+router.post('/bulk-delete', requireCustomerTypePermission('requisition', 'delete'), bulkDeleteRequisitionsHandler);
 
-router.get('/', getRequisitionsHandler);
-router.get('/:id', getRequisitionByIdHandler);
-router.post('/', createRequisitionHandler);
-router.put('/:id', updateRequisitionHandler);
-router.delete('/:id', deleteRequisitionHandler);
+router.get('/', requireCustomerTypePermission('requisition', 'view'), getRequisitionsHandler);
+router.get('/:id', requireCustomerTypePermission('requisition', 'view'), getRequisitionByIdHandler);
+router.post('/', requireCustomerTypePermission('requisition', 'create'), createRequisitionHandler);
+router.put('/:id', requireCustomerTypePermission('requisition', 'edit'), updateRequisitionHandler);
+router.delete('/:id', requireCustomerTypePermission('requisition', 'delete'), deleteRequisitionHandler);
 
 export default router;
 

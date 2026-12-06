@@ -39,23 +39,25 @@ export const getUserNavigation = async (user: UserResponse): Promise<NavigationM
 
     for (const item of directChildren) {
       const nestedChildren = buildMenuTree(item.id);
-      const isDirectlyPermitted = canAccessItem(item);
+      const isFolder = !item.path;
 
-      // If it's a parent container (has children), it must have at least one permitted child
-      if (nestedChildren.length > 0) {
-        filteredTree.push({
-          id: item.id,
-          title: item.title,
-          key: item.key,
-          path: item.path,
-          icon: item.icon,
-          parentId: item.parentId,
-          sortOrder: item.sortOrder,
-          isActive: item.isActive,
-          requiredPermission: item.requiredPermission,
-          children: nestedChildren,
-        });
-      } else if (isDirectlyPermitted) {
+      // Folders are shown ONLY when they contain at least one permitted child
+      if (isFolder) {
+        if (nestedChildren.length > 0) {
+          filteredTree.push({
+            id: item.id,
+            title: item.title,
+            key: item.key,
+            path: item.path,
+            icon: item.icon,
+            parentId: item.parentId,
+            sortOrder: item.sortOrder,
+            isActive: item.isActive,
+            requiredPermission: item.requiredPermission,
+            children: nestedChildren,
+          });
+        }
+      } else if (canAccessItem(item)) {
         filteredTree.push({
           id: item.id,
           title: item.title,

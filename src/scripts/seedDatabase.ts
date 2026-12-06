@@ -1,6 +1,7 @@
 import { prisma } from '../config/prisma';
 import { hashPassword } from '../utils/password';
 import { env } from '../config/environment';
+import { getAllCanonicalPermissions } from '../config/permissions';
 
 export const seedDatabase = async (): Promise<void> => {
   console.log('🌱 Starting Comprehensive Database Seed (Phase 5)...');
@@ -24,43 +25,8 @@ export const seedDatabase = async (): Promise<void> => {
   }
   console.log('✅ Roles seeded successfully (Super Admin, Admin, Manager, Employee).');
 
-  // 2. Seed Permissions
-  const permissionsData = [
-    // Dashboard
-    { key: 'dashboard.view', name: 'View Dashboard', description: 'View dashboard overview and KPI statistics.' },
-    // Management
-    { key: 'management.view', name: 'View Management Module', description: 'Access management domain section.' },
-    { key: 'management.income.view', name: 'View Income', description: 'View income entries and invoices.' },
-    { key: 'management.income.create', name: 'Create Income', description: 'Create new income transactions.' },
-    { key: 'management.income.edit', name: 'Edit Income', description: 'Modify existing income transactions.' },
-    { key: 'management.income.delete', name: 'Delete Income', description: 'Delete income transactions.' },
-    { key: 'management.expense.view', name: 'View Expense', description: 'View business expenditures.' },
-    { key: 'management.salary.view', name: 'View Salary', description: 'View payroll and salary records.' },
-    { key: 'management.office-rent.view', name: 'View Office Rent', description: 'View rent and lease agreements.' },
-    { key: 'management.ta-da.view', name: 'View TA/DA', description: 'View travel and daily allowances.' },
-    { key: 'management.others.view', name: 'View Other Expenses', description: 'View miscellaneous expense records.' },
-    // Service
-    { key: 'service.view', name: 'View Service Module', description: 'Access service operations section.' },
-    { key: 'service.lab-in.view', name: 'View Lab In', description: 'View lab intake records and diagnostic intake.' },
-    { key: 'service.lab-out.view', name: 'View Lab Out', description: 'View lab outgoing delivery and sample records.' },
-    // Employee Management
-    { key: 'employee.view', name: 'View Employee Management', description: 'Access employee directory, profiles, and salary info.' },
-    // Customer
-    { key: 'customer.view', name: 'View Customer Module', description: 'Access customer relationship section.' },
-    { key: 'customer.corporate.view', name: 'View Corporate Customers', description: 'Access corporate customer category.' },
-    { key: 'customer.corporate.bill.view', name: 'View Corporate Bills', description: 'View corporate invoices and billing.' },
-    { key: 'customer.corporate.requisition.view', name: 'View Corporate Requisitions', description: 'View corporate requisition orders.' },
-    { key: 'customer.corporate.gate-pass.view', name: 'View Corporate Gate Pass', description: 'View corporate gate passes.' },
-    { key: 'customer.non-corporate.view', name: 'View Non-Corporate Customers', description: 'Access retail customer category.' },
-    { key: 'customer.non-corporate.requisition.view', name: 'View Non-Corporate Requisitions', description: 'View retail requisition slips.' },
-    { key: 'customer.non-corporate.bill.view', name: 'View Non-Corporate Bills', description: 'View retail receipts and bills.' },
-    { key: 'customer.non-corporate.gate-pass.view', name: 'View Non-Corporate Gate Pass', description: 'View retail gate passes.' },
-    // Settings
-    { key: 'settings.view', name: 'View Settings Module', description: 'Access system settings section.' },
-    { key: 'settings.profile.view', name: 'View Profile Settings', description: 'View and update admin profile.' },
-    { key: 'settings.change-password.view', name: 'Change Password', description: 'Update user account password.' },
-    { key: 'settings.system.view', name: 'View System Settings', description: 'View platform configuration settings.' },
-  ];
+  // 2. Seed All Canonical CRUD Permissions across every module
+  const permissionsData = getAllCanonicalPermissions();
 
   const permissionMap: Record<string, string> = {};
   for (const p of permissionsData) {
@@ -74,7 +40,7 @@ export const seedDatabase = async (): Promise<void> => {
   console.log(`✅ ${permissionsData.length} Permissions seeded successfully.`);
 
   // 3. Link Role-Permissions
-  // Super Admin gets ALL permissions
+  // Super Admin always gets ALL permissions
   for (const permKey of Object.keys(permissionMap)) {
     const permId = permissionMap[permKey];
     await prisma.rolePermission.upsert({
@@ -92,100 +58,102 @@ export const seedDatabase = async (): Promise<void> => {
     });
   }
 
-  // Admin gets all view and operational permissions
-  for (const permKey of Object.keys(permissionMap)) {
-    const permId = permissionMap[permKey];
-    await prisma.rolePermission.upsert({
-      where: {
-        roleId_permissionId: {
-          roleId: roleMap['Admin'],
-          permissionId: permId,
-        },
-      },
-      update: {},
-      create: {
-        roleId: roleMap['Admin'],
-        permissionId: permId,
-      },
-    });
-  }
+  // Only seed default permissions for Admin / Manager / Employee if they currently have none
+  // so custom permission edits made by administrators are never overwritten on redeploy.
+  const seedDefaultRolePermsIfEmpty = async (roleName: string, keys: string[]) => {
+    const roleId = roleMap[roleName];
+    if (!roleId) return;
+    const existingCount = await prisma.rolePermission.count({ where: { roleId } });
+    if (existingCount > 0) return;
 
-  // Manager gets operational views
-  const managerPerms = [
+    for (const key of keys) {
+      if (permissionMap[key]) {
+        await prisma.rolePermission.upsert({
+          where: {
+            roleId_permissionId: {
+              roleId,
+              permissionId: permissionMap[key],
+            },
+          },
+          update: {},
+          create: {
+            roleId,
+            permissionId: permissionMap[key],
+          },
+        });
+      }
+    }
+  };
+
+  await seedDefaultRolePermsIfEmpty('Admin', Object.keys(permissionMap));
+
+  await seedDefaultRolePermsIfEmpty('Manager', [
     'dashboard.view',
     'management.view',
     'management.income.view',
+    'management.income.create',
+    'management.income.edit',
     'management.expense.view',
+    'management.expense.create',
+    'management.expense.edit',
     'management.salary.view',
     'management.office-rent.view',
     'management.ta-da.view',
+    'management.ta-da.create',
+    'management.ta-da.edit',
     'management.others.view',
     'service.view',
     'service.lab-in.view',
+    'service.lab-in.create',
+    'service.lab-in.edit',
     'service.lab-out.view',
+    'service.lab-out.create',
+    'service.lab-out.edit',
+    'service.services.view',
     'employee.view',
     'customer.view',
     'customer.corporate.view',
     'customer.corporate.bill.view',
+    'customer.corporate.bill.create',
+    'customer.corporate.bill.edit',
     'customer.corporate.requisition.view',
+    'customer.corporate.requisition.create',
+    'customer.corporate.requisition.edit',
     'customer.corporate.gate-pass.view',
+    'customer.corporate.gate-pass.create',
+    'customer.corporate.gate-pass.edit',
     'customer.non-corporate.view',
     'customer.non-corporate.requisition.view',
+    'customer.non-corporate.requisition.create',
+    'customer.non-corporate.requisition.edit',
     'customer.non-corporate.bill.view',
+    'customer.non-corporate.bill.create',
+    'customer.non-corporate.bill.edit',
     'customer.non-corporate.gate-pass.view',
+    'customer.non-corporate.gate-pass.create',
+    'customer.non-corporate.gate-pass.edit',
     'settings.view',
     'settings.profile.view',
+    'settings.profile.edit',
     'settings.change-password.view',
-  ];
-  for (const key of managerPerms) {
-    if (permissionMap[key]) {
-      await prisma.rolePermission.upsert({
-        where: {
-          roleId_permissionId: {
-            roleId: roleMap['Manager'],
-            permissionId: permissionMap[key],
-          },
-        },
-        update: {},
-        create: {
-          roleId: roleMap['Manager'],
-          permissionId: permissionMap[key],
-        },
-      });
-    }
-  }
+    'settings.change-password.edit',
+  ]);
 
-  // Employee gets staff-level view permissions
-  const employeePerms = [
+  await seedDefaultRolePermsIfEmpty('Employee', [
     'dashboard.view',
+    'management.view',
+    'management.ta-da.view',
+    'management.ta-da.create',
     'service.view',
     'service.lab-in.view',
     'service.lab-out.view',
-    'employee.view',
-    'customer.view',
-    'customer.non-corporate.view',
-    'customer.non-corporate.requisition.view',
+    'service.services.view',
     'settings.view',
     'settings.profile.view',
+    'settings.profile.edit',
     'settings.change-password.view',
-  ];
-  for (const key of employeePerms) {
-    if (permissionMap[key]) {
-      await prisma.rolePermission.upsert({
-        where: {
-          roleId_permissionId: {
-            roleId: roleMap['Employee'],
-            permissionId: permissionMap[key],
-          },
-        },
-        update: {},
-        create: {
-          roleId: roleMap['Employee'],
-          permissionId: permissionMap[key],
-        },
-      });
-    }
-  }
+    'settings.change-password.edit',
+  ]);
   console.log('✅ Role-Permission mappings seeded successfully.');
 
   // 4. Ensure Super Admin user exists and is linked to 'Super Admin' role
@@ -327,7 +295,7 @@ export const seedDatabase = async (): Promise<void> => {
   const serviceChildren = [
     { key: 'service-lab-in', title: 'Lab In', path: '/service/lab-in', icon: 'ArrowDownLeft', sortOrder: 1, requiredPermission: 'service.lab-in.view' },
     { key: 'service-lab-out', title: 'Lab Out', path: '/service/lab-out', icon: 'ArrowUpRight', sortOrder: 2, requiredPermission: 'service.lab-out.view' },
-    { key: 'service-list', title: 'Service List', path: '/service/services', icon: 'ClipboardList', sortOrder: 3, requiredPermission: 'service.view' },
+    { key: 'service-list', title: 'Service List', path: '/service/services', icon: 'ClipboardList', sortOrder: 3, requiredPermission: 'service.services.view' },
   ];
   for (const m of serviceChildren) {
     const item = await prisma.navigationMenu.upsert({
@@ -455,7 +423,8 @@ export const seedDatabase = async (): Promise<void> => {
     { key: 'settings-profile', title: 'Profile', path: '/settings/profile', icon: 'UserCheck', sortOrder: 1, requiredPermission: 'settings.profile.view' },
     { key: 'settings-change-password', title: 'Change Password', path: '/settings/change-password', icon: 'Lock', sortOrder: 2, requiredPermission: 'settings.change-password.view' },
     { key: 'settings-system', title: 'System Settings', path: '/settings/system', icon: 'Sliders', sortOrder: 3, requiredPermission: 'settings.system.view' },
-    { key: 'settings-problem-templates', title: 'Problem Templates', path: '/settings/problem-templates', icon: 'AlertCircle', sortOrder: 4, requiredPermission: 'settings.view' },
+    { key: 'settings-problem-templates', title: 'Problem Templates', path: '/settings/problem-templates', icon: 'AlertCircle', sortOrder: 4, requiredPermission: 'settings.problem-templates.view' },
+    { key: 'settings-roles', title: 'Roles & Permissions', path: '/settings/roles', icon: 'Shield', sortOrder: 5, requiredPermission: 'settings.roles.view' },
   ];
   for (const m of settingsChildren) {
     const item = await prisma.navigationMenu.upsert({

@@ -11,23 +11,23 @@ import {
   exportTaDaExcelHandler,
   exportSingleTaDaExcelHandler,
 } from '../controllers/taDaController';
-import { authenticate } from '../middleware/authMiddleware';
+import { authenticate, requirePermission } from '../middleware/authMiddleware';
 
 const router = Router();
 
 router.use(authenticate);
 
-router.get('/next-number', getNextTaDaBillNoHandler);
-router.get('/export/csv', exportTaDaCsvHandler);
-router.get('/export/excel', exportTaDaExcelHandler);
-router.post('/bulk-delete', bulkDeleteTaDaBillsHandler);
+router.get('/next-number', requirePermission('management.ta-da.view'), getNextTaDaBillNoHandler);
+router.get('/export/csv', requirePermission('management.ta-da.view'), exportTaDaCsvHandler);
+router.get('/export/excel', requirePermission('management.ta-da.view'), exportTaDaExcelHandler);
+router.post('/bulk-delete', requirePermission('management.ta-da.delete'), bulkDeleteTaDaBillsHandler);
 
-router.get('/', getTaDaBillsHandler);
-router.get('/:id/export/excel', exportSingleTaDaExcelHandler);
-router.get('/:id', getTaDaBillByIdHandler);
-router.post('/', createTaDaBillHandler);
-router.put('/:id', updateTaDaBillHandler);
-router.delete('/:id', deleteTaDaBillHandler);
+router.get('/', requirePermission('management.ta-da.view'), getTaDaBillsHandler);
+router.get('/:id/export/excel', requirePermission('management.ta-da.view'), exportSingleTaDaExcelHandler);
+router.get('/:id', requirePermission('management.ta-da.view'), getTaDaBillByIdHandler);
+router.post('/', requirePermission('management.ta-da.create'), createTaDaBillHandler);
+router.put('/:id', requirePermission('management.ta-da.edit'), updateTaDaBillHandler);
+router.delete('/:id', requirePermission('management.ta-da.delete'), deleteTaDaBillHandler);
 
 export default router;
 

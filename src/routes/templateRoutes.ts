@@ -1,11 +1,20 @@
 import { Router } from 'express';
 import { getProblemTemplates, updateProblemTemplates } from '../controllers/templateController';
-import { authenticate } from '../middleware/authMiddleware';
+import { authenticate, requireAnyPermission } from '../middleware/authMiddleware';
 
 const router = Router();
 
-// Public / Authenticated read, authenticated write
+// Public / Authenticated read, permission-enforced write
 router.get('/', getProblemTemplates);
-router.post('/', authenticate, updateProblemTemplates);
+router.post(
+  '/',
+  authenticate,
+  requireAnyPermission(
+    'settings.problem-templates.create',
+    'settings.problem-templates.edit',
+    'settings.problem-templates.delete'
+  ),
+  updateProblemTemplates
+);
 
 export default router;

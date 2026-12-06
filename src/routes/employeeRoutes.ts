@@ -9,7 +9,7 @@ import {
   exportEmployeesCsvHandler,
   getNextEmployeeIdHandler
 } from '../controllers/employeeController';
-import { authenticate } from '../middleware/authMiddleware';
+import { authenticate, requirePermission, requireAnyPermission } from '../middleware/authMiddleware';
 
 const router = Router();
 
@@ -17,20 +17,31 @@ const router = Router();
 router.use(authenticate);
 
 // Auto-generated employee ID
-router.get('/next-id', getNextEmployeeIdHandler);
+router.get('/next-id', requirePermission('employee.view'), getNextEmployeeIdHandler);
 
 // CSV Export (before /:id)
-router.get('/export/csv', exportEmployeesCsvHandler);
+router.get('/export/csv', requirePermission('employee.view'), exportEmployeesCsvHandler);
 
 // Bulk Delete
-router.post('/bulk-delete', bulkDeleteEmployeesHandler);
+router.post('/bulk-delete', requirePermission('employee.delete'), bulkDeleteEmployeesHandler);
 
-// CRUD
-router.get('/', getEmployeesHandler);
-router.get('/:id', getEmployeeByIdHandler);
-router.post('/', createEmployeeHandler);
-router.put('/:id', updateEmployeeHandler);
-router.delete('/:id', deleteEmployeeHandler);
+// CRUD (GET / also supports employee dropdown selectors in Salary, TA/DA, Gate Pass, and Roles & Users)
+router.get(
+  '/',
+  requireAnyPermission(
+    'employee.view',
+    'management.salary.view',
+    'management.ta-da.view',
+    'customer.corporate.gate-pass.view',
+    'customer.non-corporate.gate-pass.view',
+    'settings.roles.view'
+  ),
+  getEmployeesHandler
+);
+router.get('/:id', requirePermission('employee.view'), getEmployeeByIdHandler);
+router.post('/', requirePermission('employee.create'), createEmployeeHandler);
+router.put('/:id', requirePermission('employee.edit'), updateEmployeeHandler);
+router.delete('/:id', requirePermission('employee.delete'), deleteEmployeeHandler);
 
 export default router;
 

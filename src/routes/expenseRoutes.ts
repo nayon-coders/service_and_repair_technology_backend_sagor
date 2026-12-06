@@ -28,7 +28,7 @@ router.get('/export/csv', requirePermission('management.expense.view'), exportEx
 // Import XLSX / CSV route
 router.post(
   '/import', 
-  requirePermission('management.expense.view'), 
+  requirePermission('management.expense.create'), 
   upload.single('file'), 
   importExpensesHandler
 );
@@ -36,16 +36,16 @@ router.post(
 // Bulk delete
 router.post(
   '/bulk-delete', 
-  requirePermission('management.expense.view'), 
+  requirePermission('management.expense.delete'), 
   bulkDeleteExpensesHandler
 );
 
 // Standard CRUD
 router.get('/', requirePermission('management.expense.view'), getExpensesHandler);
 router.get('/:id', requirePermission('management.expense.view'), getExpenseByIdHandler);
-router.post('/', requirePermission('management.expense.view'), createExpenseHandler);
-router.put('/:id', requirePermission('management.expense.view'), updateExpenseHandler);
-router.delete('/:id', requirePermission('management.expense.view'), deleteExpenseHandler);
+router.post('/', requirePermission('management.expense.create'), createExpenseHandler);
+router.put('/:id', requirePermission('management.expense.edit'), updateExpenseHandler);
+router.delete('/:id', requirePermission('management.expense.delete'), deleteExpenseHandler);
 
 export default router;
 
