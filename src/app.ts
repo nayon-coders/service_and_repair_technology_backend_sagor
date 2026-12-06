@@ -43,20 +43,21 @@ app.use(
       // Allow requests with no origin (like mobile apps, curl, or server-to-server)
       if (!origin) return callback(null, true);
 
+      const normalizedOrigin = origin.replace(/\/+$/, '');
       const allowedOrigins = [
-        env.frontendUrl,
+        (env.frontendUrl || '').replace(/\/+$/, ''),
         'http://localhost:5173',
         'http://127.0.0.1:5173',
         'http://localhost:5000',
         'http://127.0.0.1:5000',
       ];
       if (
-        allowedOrigins.includes(origin) ||
-        origin.endsWith('.vercel.app') ||
-        origin.startsWith('http://localhost:') ||
-        origin.startsWith('http://127.0.0.1:') ||
-        origin.startsWith('app://') ||
-        origin.startsWith('file://') ||
+        allowedOrigins.includes(normalizedOrigin) ||
+        normalizedOrigin.endsWith('.vercel.app') ||
+        normalizedOrigin.startsWith('http://localhost:') ||
+        normalizedOrigin.startsWith('http://127.0.0.1:') ||
+        normalizedOrigin.startsWith('app://') ||
+        normalizedOrigin.startsWith('file://') ||
         env.nodeEnv === 'development'
       ) {
         return callback(null, true);
@@ -77,11 +78,9 @@ app.use(cookieParser());
 // Request logging middleware
 app.use(requestLogger);
 
-// License suspension validation
-app.use('/api/v1', licenseMiddleware);
-
-// API route registration
-app.use('/api/v1', apiRoutes);
+// License suspension validation & API route registration
+app.use('/api/v1', licenseMiddleware, apiRoutes);
+app.use('/api', licenseMiddleware, apiRoutes);
 
 // Static frontend serving for Desktop standalone mode (if frontend/dist exists)
 const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
@@ -93,6 +92,9 @@ if (fs.existsSync(frontendDistPath)) {
     }
     res.sendFile(path.join(frontendDistPath, 'index.html'));
   });
+} else {
+  // Standalone API server fallback (handles requests if proxy or VITE_API_BASE_URL omits /api/v1)
+  app.use('/', licenseMiddleware, apiRoutes);
 }
 
 // 404 fallback handler

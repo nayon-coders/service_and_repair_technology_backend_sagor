@@ -656,13 +656,13 @@ const buildEmployeeTaDaWorksheet = (bill: TaDaBillRecord): XLSX.WorkSheet => {
   sheetRows.push([]);
   sheetRows.push([
     'Received By:',
-    bill.receivedBy || '1 Service & Repair Technology',
+    bill.receivedBy || bill.employeeName || '',
     '',
     'Checked By:',
-    bill.checkedBy || 'Accounts Department',
+    bill.checkedBy || 'Account',
     '',
     'Approved By:',
-    bill.approvedBy || 'Managing Authority',
+    bill.approvedBy || 'Management',
   ]);
 
   if (bill.remarks) {
