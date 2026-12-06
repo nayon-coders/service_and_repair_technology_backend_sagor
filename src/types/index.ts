@@ -184,7 +184,7 @@ export interface ExpenseListResponse {
 }
 
 // Bill Voucher Types
-export type BillType = 'REPAIR' | 'SERVICE' | 'BOTH';
+export type BillType = 'REPAIR' | 'SERVICE' | 'BOTH' | 'CONVEYANCE';
 export type CustomerType = 'CORPORATE' | 'NON_CORPORATE';
 export type VoucherPaymentStatus = 'PAID' | 'DUE' | 'PARTIAL';
 export type VoucherPaymentMethod = 'CASH' | 'BANK' | 'BKASH' | 'OTHER';

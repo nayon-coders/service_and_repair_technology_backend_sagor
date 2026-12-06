@@ -175,6 +175,7 @@ enum BillType {
   REPAIR
   SERVICE
   BOTH
+  CONVEYANCE
 }
 
 enum CustomerType {

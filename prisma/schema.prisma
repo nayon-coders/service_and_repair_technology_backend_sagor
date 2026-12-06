@@ -544,6 +544,7 @@ enum bill_vouchers_bill_type {
   REPAIR
   SERVICE
   BOTH
+  CONVEYANCE
 }
 
 enum expenses_status {

@@ -13,6 +13,7 @@ const stringDefaults = [
   'REPAIR',
   'SERVICE',
   'BOTH',
+  'CONVEYANCE',
   'DUE',
   'PARTIAL',
   'CASH',
