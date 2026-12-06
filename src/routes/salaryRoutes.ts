@@ -6,7 +6,8 @@ import {
   updateSalaryRecordHandler, 
   deleteSalaryRecordHandler, 
   bulkDeleteSalaryRecordsHandler, 
-  exportSalaryCsvHandler 
+  exportSalaryCsvHandler,
+  exportSalaryExcelHandler 
 } from '../controllers/salaryController';
 import { authenticate, requirePermission } from '../middleware/authMiddleware';
 
@@ -14,8 +15,9 @@ const router = Router();
 
 router.use(authenticate);
 
-// Export CSV
+// Export CSV & Styled Salary Sheet Excel (.xlsx)
 router.get('/export/csv', requirePermission('management.salary.view'), exportSalaryCsvHandler);
+router.get('/export/excel', requirePermission('management.salary.view'), exportSalaryExcelHandler);
 
 // Bulk Delete
 router.post('/bulk-delete', requirePermission('management.salary.delete'), bulkDeleteSalaryRecordsHandler);

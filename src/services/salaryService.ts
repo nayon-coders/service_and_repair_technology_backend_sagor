@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { prisma } from '../config/prisma';
 import { SalaryRecord, Prisma } from '@prisma/client';
 import { 
@@ -392,5 +393,263 @@ export const exportSalaryCsv = async (query: SalaryFilterQuery): Promise<string>
   ]);
 
   return '\uFEFF' + [header.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+};
+
+export const exportSalaryExcel = async (
+  query: SalaryFilterQuery
+): Promise<{ buffer: Buffer; filename: string }> => {
+  const where: Prisma.SalaryRecordWhereInput = {};
+
+  if (query.month && query.month !== 'ALL' && query.month.trim()) {
+    where.month = query.month.trim();
+  }
+
+  if (query.department && query.department !== 'ALL' && query.department.trim()) {
+    where.department = query.department.trim();
+  }
+
+  if (query.status && query.status !== 'ALL') {
+    where.paymentStatus = query.status;
+  }
+
+  if (query.search && query.search.trim()) {
+    const s = query.search.trim();
+    where.OR = [
+      { employeeName: { contains: s } },
+      { employeeCode: { contains: s } },
+      { designation: { contains: s } },
+      { department: { contains: s } },
+    ];
+  }
+
+  const items = await prisma.salaryRecord.findMany({
+    where,
+    orderBy: [{ employeeCode: 'asc' }, { createdAt: 'asc' }],
+  });
+
+  // Determine month label for Row 8 title and filename
+  let monthLabel = 'All Months';
+  if (query.month && query.month !== 'ALL' && query.month.trim()) {
+    monthLabel = query.month.trim();
+  } else if (items.length > 0) {
+    const uniqueMonths = Array.from(new Set(items.map((i) => i.month).filter(Boolean)));
+    if (uniqueMonths.length === 1) {
+      monthLabel = uniqueMonths[0];
+    }
+  }
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = '1 Service & Repair Technology';
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet('Sheet1', {
+    views: [{ zoomScale: 70, zoomScaleNormal: 70 }],
+    pageSetup: {
+      paperSize: 9, // A4
+      orientation: 'landscape',
+      scale: 55,
+      margins: {
+        left: 0.7,
+        right: 0.7,
+        top: 0.75,
+        bottom: 0.75,
+        header: 0.3,
+        footer: 0.3,
+      },
+    },
+  });
+
+  // Exact 17 column widths matching reference "Salary Seat ( Jun 2026).xlsx"
+  const colWidths = [
+    7.3,  // A: SL No
+    22.7, // B: Employee Name
+    11.6, // C: Employee ID
+    13.0, // D: Designation
+    14.4, // E: Department
+    13.6, // F: Basic Salary
+    15.2, // G: Mobile & other allowance
+    9.3,  // H: Present Days
+    9.3,  // I: Absent Days
+    14.6, // J: Total Earnings
+    12.3, // K: Advance loan
+    13.5, // L: Previous month Due Amount
+    12.5, // M: Net Salary Payable
+    13.2, // N: Paid Amount
+    12.2, // O: Due Amount
+    13.2, // P: Cash/Bank/MFS
+    23.7, // Q: Employee Signature
+  ];
+  sheet.columns = colWidths.map((width) => ({ width }));
+
+  const thinBorder: Partial<ExcelJS.Borders> = {
+    top: { style: 'thin', color: { argb: 'FF000000' } },
+    left: { style: 'thin', color: { argb: 'FF000000' } },
+    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+    right: { style: 'thin', color: { argb: 'FF000000' } },
+  };
+
+  // Rows 1-7: Merged Company Header ("1 service & Repair Technology")
+  for (let r = 1; r <= 7; r++) {
+    sheet.getRow(r).height = 10;
+  }
+  sheet.mergeCells('A1:Q7');
+  const titleCell = sheet.getCell('A1');
+  titleCell.value = '1 service & Repair Technology';
+  titleCell.font = { name: 'Calibri', size: 22, bold: true, color: { argb: 'FF000000' } };
+  titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+  titleCell.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FFFFFFFF' },
+  };
+
+  // Row 8: Merged Subtitle ("Salary Seat (Jun 2026)")
+  sheet.getRow(8).height = 33.5;
+  sheet.mergeCells('A8:Q8');
+  const subtitleCell = sheet.getCell('A8');
+  subtitleCell.value = `Salary Seat (${monthLabel})`;
+  subtitleCell.font = { name: 'Calibri', size: 18, bold: true, color: { argb: 'FF000000' } };
+  subtitleCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+  for (let c = 1; c <= 17; c++) {
+    sheet.getCell(8, c).border = {
+      bottom: { style: 'thin', color: { argb: 'FF000000' } },
+    };
+  }
+
+  // Row 9: Exact Column Headers with light gray fill (#D9D9D9)
+  const headers = [
+    'SL No',
+    'Employee Name',
+    'Employee\n ID',
+    'Designation',
+    'Department',
+    'Basic \nSalary',
+    'Mobile & other allowance',
+    'Present \nDays',
+    'Absent \nDays',
+    'Total \nEarnings',
+    'Advance \nloan',
+    'Previous month Due \nAmount',
+    'Net Salary \nPayable',
+    'Paid \nAmount',
+    'Due \nAmount',
+    'Cash/Bank/\nMFS',
+    'Employee \nSignature',
+  ];
+
+  const headerRow = sheet.getRow(9);
+  headerRow.height = 86.5;
+  headers.forEach((label, idx) => {
+    const cell = headerRow.getCell(idx + 1);
+    cell.value = label;
+    cell.font = { name: 'Calibri', size: 12, bold: false, color: { argb: 'FF000000' } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFD9D9D9' },
+    };
+    cell.border = thinBorder;
+  });
+
+  // Currency columns (1-based indices): Basic(6), Allowance(7), Earnings(10), Advance(11), PrevDue(12), NetPayable(13), Paid(14), Due(15)
+  const currencyCols = new Set([6, 7, 10, 11, 12, 13, 14, 15]);
+  const intCols = new Set([8, 9]);
+
+  // Rows 10+: Employee Salary Records (height 56pt for signatures)
+  items.forEach((rec, idx) => {
+    const rowIndex = 10 + idx;
+    const row = sheet.getRow(rowIndex);
+    row.height = 56;
+
+    const codeTrim = (rec.employeeCode || '').trim();
+    const numericCode = /^\d+$/.test(codeTrim) ? Number(codeTrim) : codeTrim;
+
+    const rowValues: (string | number)[] = [
+      idx + 1,
+      rec.employeeName || '',
+      numericCode,
+      rec.designation || '',
+      rec.department || '',
+      Number(rec.basicSalary) || 0,
+      Number(rec.allowance) || 0,
+      Number(rec.presentDays) || 0,
+      Number(rec.absentDays) || 0,
+      Number(rec.totalEarnings) || 0,
+      Number(rec.advanceLoan) || 0,
+      Number(rec.previousDue) || 0,
+      Number(rec.netPayable) || 0,
+      Number(rec.paidAmount) || 0,
+      Number(rec.dueAmount) || 0,
+      rec.paymentMethod || '',
+      '', // Blank Employee Signature column
+    ];
+
+    rowValues.forEach((val, cIdx) => {
+      const colNum = cIdx + 1;
+      const cell = row.getCell(colNum);
+      cell.value = val;
+      cell.border = thinBorder;
+
+      if (colNum === 1) {
+        cell.font = { name: 'Calibri', size: 14, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      } else if (colNum === 2) {
+        cell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+      } else if (colNum === 3 || colNum === 5) {
+        cell.font = { name: 'Calibri', size: 14, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      } else if (colNum === 4) {
+        cell.font = { name: 'Calibri', size: 12, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      } else if (currencyCols.has(colNum)) {
+        cell.font = { name: 'Calibri', size: 13, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        cell.numFmt = '#,##0.00';
+      } else if (intCols.has(colNum)) {
+        cell.font = { name: 'Calibri', size: 13, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        cell.numFmt = '0';
+      } else {
+        cell.font = { name: 'Calibri', size: 13, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      }
+    });
+  });
+
+  // Pad blank bordered rows matching exact reference template (Rows 10-23 at 56pt, Rows 24-50 at 29pt)
+  const lastTallRow = Math.max(23, 9 + items.length);
+  for (let r = 10 + items.length; r <= lastTallRow; r++) {
+    const row = sheet.getRow(r);
+    row.height = 56;
+    for (let c = 1; c <= 17; c++) {
+      const cell = row.getCell(c);
+      cell.border = thinBorder;
+      cell.font = { name: 'Calibri', size: c <= 5 ? 14 : 13, color: { argb: 'FF000000' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      if (currencyCols.has(c)) cell.numFmt = '#,##0.00';
+    }
+  }
+
+  const lastSheetRow = Math.max(50, lastTallRow);
+  for (let r = lastTallRow + 1; r <= lastSheetRow; r++) {
+    const row = sheet.getRow(r);
+    row.height = 29;
+    for (let c = 1; c <= 17; c++) {
+      const cell = row.getCell(c);
+      cell.border = thinBorder;
+      cell.font = { name: 'Calibri', size: c <= 5 ? 11 : 13, color: { argb: 'FF000000' } };
+      if (c === 1) cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      if (currencyCols.has(c)) cell.numFmt = '#,##0.00';
+    }
+  }
+
+  const rawBuffer = await workbook.xlsx.writeBuffer();
+  const buffer = Buffer.from(rawBuffer as ArrayBuffer);
+  const safeMonth = monthLabel.replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  const filename = `Salary Seat ( ${safeMonth}).xlsx`;
+
+  return { buffer, filename };
 };
 

@@ -6,7 +6,8 @@ import {
   updateSalaryRecord, 
   deleteSalaryRecord, 
   bulkDeleteSalaryRecords, 
-  exportSalaryCsv 
+  exportSalaryCsv,
+  exportSalaryExcel 
 } from '../services/salaryService';
 import { ApiResponse } from '../types';
 
@@ -124,6 +125,24 @@ export const exportSalaryCsvHandler = async (
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.status(200).send(csvData);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const exportSalaryExcelHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { buffer, filename } = await exportSalaryExcel(req.query);
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.status(200).send(buffer);
   } catch (error) {
     next(error);
   }
