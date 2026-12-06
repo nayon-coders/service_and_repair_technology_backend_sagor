@@ -10,7 +10,7 @@ import {
   importIncomesHandler, 
   exportIncomesCsvHandler 
 } from '../controllers/incomeController';
-import { authenticate, requirePermission } from '../middleware/authMiddleware';
+import { authenticate, requirePermission, requireAnyPermission } from '../middleware/authMiddleware';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -41,8 +41,26 @@ router.post(
 );
 
 // Standard CRUD
-router.get('/', requirePermission('management.income.view'), getIncomesHandler);
-router.get('/:id', requirePermission('management.income.view'), getIncomeByIdHandler);
+router.get(
+  '/',
+  requireAnyPermission(
+    'management.income.view',
+    'management.income.create',
+    'management.income.edit',
+    'management.income.delete'
+  ),
+  getIncomesHandler
+);
+router.get(
+  '/:id',
+  requireAnyPermission(
+    'management.income.view',
+    'management.income.create',
+    'management.income.edit',
+    'management.income.delete'
+  ),
+  getIncomeByIdHandler
+);
 router.post('/', requirePermission('management.income.create'), createIncomeHandler);
 router.put('/:id', requirePermission('management.income.edit'), updateIncomeHandler);
 router.delete('/:id', requirePermission('management.income.delete'), deleteIncomeHandler);

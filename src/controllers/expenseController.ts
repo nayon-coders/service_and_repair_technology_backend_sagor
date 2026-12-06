@@ -32,7 +32,22 @@ export const getExpensesHandler = async (
       sortOrder: sortOrder ? (String(sortOrder) as 'asc' | 'desc') : undefined,
     });
 
-    sendSuccess(res, 'Expenses retrieved successfully', result);
+    const hasReadPermission =
+      req.user?.role === 'Super Admin' ||
+      req.user?.role === 'SUPER_ADMIN' ||
+      Boolean(req.user?.permissions?.includes('*')) ||
+      Boolean(req.user?.permissions?.includes('management.expense.view'));
+
+    const payload = hasReadPermission
+      ? result
+      : {
+          ...result,
+          totalAmount: 0,
+          paidAmount: 0,
+          unpaidAmount: 0,
+        };
+
+    sendSuccess(res, 'Expenses retrieved successfully', payload);
   } catch (error) {
     next(error);
   }

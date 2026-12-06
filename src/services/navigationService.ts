@@ -15,11 +15,22 @@ export const getUserNavigation = async (user: UserResponse): Promise<NavigationM
 
   const userPerms = new Set(user.permissions || []);
 
-  // Helper function to check if user has permission for a menu item
+  // Helper function to check if user has permission for a menu item.
+  // If an item requires `<module>.view`, granting any CRUD permission (`view`, `create`, `edit`, `delete`)
+  // on that module allows opening the menu item (while page-level UI hides read-only sections when `.view` is absent).
   const canAccessItem = (item: { requiredPermission: string | null }): boolean => {
     if (isSuperAdmin) return true;
     if (!item.requiredPermission) return true;
-    return userPerms.has(item.requiredPermission);
+    if (userPerms.has(item.requiredPermission)) return true;
+    if (item.requiredPermission.endsWith('.view')) {
+      const modulePrefix = item.requiredPermission.slice(0, -5);
+      return (
+        userPerms.has(`${modulePrefix}.create`) ||
+        userPerms.has(`${modulePrefix}.edit`) ||
+        userPerms.has(`${modulePrefix}.delete`)
+      );
+    }
+    return false;
   };
 
   // Group menus by parentId

@@ -10,7 +10,7 @@ import {
   importExpensesHandler, 
   exportExpensesCsvHandler 
 } from '../controllers/expenseController';
-import { authenticate, requirePermission } from '../middleware/authMiddleware';
+import { authenticate, requirePermission, requireAnyPermission } from '../middleware/authMiddleware';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -41,8 +41,26 @@ router.post(
 );
 
 // Standard CRUD
-router.get('/', requirePermission('management.expense.view'), getExpensesHandler);
-router.get('/:id', requirePermission('management.expense.view'), getExpenseByIdHandler);
+router.get(
+  '/',
+  requireAnyPermission(
+    'management.expense.view',
+    'management.expense.create',
+    'management.expense.edit',
+    'management.expense.delete'
+  ),
+  getExpensesHandler
+);
+router.get(
+  '/:id',
+  requireAnyPermission(
+    'management.expense.view',
+    'management.expense.create',
+    'management.expense.edit',
+    'management.expense.delete'
+  ),
+  getExpenseByIdHandler
+);
 router.post('/', requirePermission('management.expense.create'), createExpenseHandler);
 router.put('/:id', requirePermission('management.expense.edit'), updateExpenseHandler);
 router.delete('/:id', requirePermission('management.expense.delete'), deleteExpenseHandler);

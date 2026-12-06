@@ -99,12 +99,6 @@ const expandWithParentPermissions = (keys: string[]): string[] => {
       result.add('customer.non-corporate.view');
     }
     if (key.startsWith('settings.')) result.add('settings.view');
-
-    // If any write action (create/edit/delete) is granted on a module, automatically ensure `.view` is granted
-    const match = key.match(/^(.+)\.(create|edit|delete)$/);
-    if (match) {
-      result.add(`${match[1]}.view`);
-    }
   }
 
   return Array.from(result);
